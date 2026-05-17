@@ -29,25 +29,6 @@
 
 Подробности: [`PORTING_NOTES.md`](./PORTING_NOTES.md).
 
-## Как обновлять форк от upstream
-
-Репозиторий подготовлен для регулярной синхронизации с оригиналом:
-
-```bash
-git remote -v
-# origin   -> https://github.com/Henxed/Alloy-Forgery.git
-# upstream -> https://github.com/wisp-forest/alloy-forgery.git
-
-git fetch upstream
-git checkout main
-git merge upstream/main
-# решить конфликты (обычно в common/neoforge портированных частях)
-```
-
-Рекомендуется:
-- Держать фиксы 1.21.1 изолированными и описанными в `PORTING_NOTES.md`.
-- После каждого merge из upstream запускать `./gradlew :neoforge:build` на Java 21.
-
 ## Сборка
 
 Требуется Java 21:
