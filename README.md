@@ -29,25 +29,6 @@ Original project: [wisp-forest/alloy-forgery](https://github.com/wisp-forest/all
 
 See full technical notes in [`PORTING_NOTES.md`](./PORTING_NOTES.md).
 
-## Keeping Fork Updated (Upstream Sync)
-
-This repository is prepared for regular upstream updates:
-
-```bash
-git remote -v
-# origin   -> https://github.com/Henxed/Alloy-Forgery.git
-# upstream -> https://github.com/wisp-forest/alloy-forgery.git
-
-git fetch upstream
-git checkout main
-git merge upstream/main
-# resolve conflicts (usually in common/neoforge ported files)
-```
-
-Recommended strategy:
-- Keep 1.21.1-specific backport fixes isolated and documented in `PORTING_NOTES.md`.
-- After each upstream merge, run `./gradlew :neoforge:build` on Java 21.
-
 ## Build
 
 Use Java 21:
