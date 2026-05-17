@@ -26,7 +26,6 @@ import net.minecraft.util.math.Vec3d;
 import io.wispforest.alloyforgery.block.ForgeControllerBlockEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import io.wispforest.alloyforgery.compat.CountedIngredientDisplay;
 import io.wispforest.alloyforgery.forges.ForgeDefinition;
 import io.wispforest.alloyforgery.forges.ForgeFuelDataLoader;
 import io.wispforest.alloyforgery.forges.ForgeTierDataLoader;
@@ -125,7 +124,7 @@ public class AlloyForgery {
     }
 
     public static void registerSlotDisplays() {
-        Registry.register(Registries.SLOT_DISPLAY, id("counted_ingredient"), CountedIngredientDisplay.SERIALIZER);
+        // SlotDisplay is a newer recipe-display registry; Minecraft 1.21.1 does not expose it.
     }
 
     public static void registerItemGroup() {

@@ -1,6 +1,5 @@
 package io.wispforest.alloyforgery.client;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.wispforest.alloyforgery.AlloyForgeScreenHandler;
 import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.networking.AlloyForgeNetworking;
@@ -11,7 +10,6 @@ import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.TooltipComponent;
 import net.minecraft.client.render.RenderLayer;
@@ -25,6 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.NotNull;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 
 import static io.wispforest.owo.ui.container.Containers.*;
@@ -37,6 +37,7 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
 
     private static final Text ENABLED_SLOT_TEXT = Text.translatable("tooltip.alloy-forgery.enabled_slot");
     private static final Text DISABLED_SLOT_TEXT = Text.translatable("tooltip.alloy-forgery.disabled_slot");
+    private static final Text FUEL_TOOLTIP = Text.translatable("tooltip.alloy-forgery.fuel_amount");
 
     private TextureComponent fuelGauge;
     private TextureComponent progressGauge;
@@ -118,9 +119,9 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
                                     BUTTON_RENDERER.draw(context, button, delta);
 
                                     context.push()
-                                        .translate(button.getX(), button.getY());
+                                        .translate(button.getX(), button.getY(), 0);
 
-                                    context.drawTexture(RenderPipelines.GUI_TEXTURED, textureID("slot_locks.png"),4, 3, this.allowSlotToggling ? 10 : 0, 0, 10, 12, 20, 12);
+                                    context.drawTexture(textureID("slot_locks.png"),4, 3, this.allowSlotToggling ? 10 : 0, 0, 10, 12, 20, 12);
 
                                     context.pop();
                                 })
@@ -142,13 +143,13 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
                 .surface((context, component) -> {
                     var backgroundTexture = themedTextureID("forge_controller_base.png");
 
-                    context.push().translate(component.x(), component.y());
+                    context.push().translate(component.x(), component.y(), 0);
 
-                    context.drawTexture(RenderPipelines.GUI_TEXTURED, backgroundTexture, 0, 0, 0, 0, 176, 189, 176, 189);
+                    context.drawTexture(backgroundTexture, 0, 0, 0, 0, 176, 189, 176, 189);
 
-                    context.drawTexture(RenderPipelines.GUI_TEXTURED, themedTextureID("fuel_meter.png"), 5, 22, 0, 0, 22, 48, 44, 48);
+                    context.drawTexture(themedTextureID("fuel_meter.png"), 5, 22, 0, 0, 22, 48, 44, 48);
 
-                    context.drawTexture(RenderPipelines.GUI_TEXTURED, textureID("forging_status.png"), 143, 21, 0, 0, 20, 22, 40, 22);
+                    context.drawTexture(textureID("forging_status.png"), 143, 21, 0, 0, 20, 22, 40, 22);
 
                     context.pop();
                 })
@@ -184,6 +185,16 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
     @Override
     protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
         super.drawMouseoverTooltip(context, x, y);
+
+        final int fuelX = this.x + 5;
+        final int fuelY = this.y + 22;
+        final int fuelW = 22;
+        final int fuelH = 48;
+
+        if (x >= fuelX && x < fuelX + fuelW && y >= fuelY && y < fuelY + fuelH) {
+            context.drawTooltip(this.textRenderer, FUEL_TOOLTIP.copy().append(": " + this.handler.getFuelAmount() + " / " + this.handler.getFuelCapacity()), x, y);
+            return;
+        }
 
         if (this.allowSlotToggling
             && this.focusedSlot instanceof ForgeInputSlot
@@ -221,6 +232,15 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
         super.onMouseClick(slot, slotId, button, actionType);
     }
 
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.isInRecipeIconBounds(mouseX, mouseY) && this.openEmiRecipeCategory()) {
+            return true;
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
     private void setSlotEnabled(Slot slot, boolean enabled) {
         AlloyForgeNetworking.CHANNEL.clientHandle().send(new DisableSlotToggle(this.handler.forge, slot.getIndex(), !enabled));
 
@@ -235,5 +255,28 @@ public class AlloyForgeScreen extends BaseOwoHandledScreen<FlowLayout, AlloyForg
 
     public int rootY() {
         return this.y;
+    }
+
+    private boolean isInRecipeIconBounds(double mouseX, double mouseY) {
+        int iconX = this.x + 143;
+        int iconY = this.y + 21;
+        return mouseX >= iconX && mouseX < iconX + 20 && mouseY >= iconY && mouseY < iconY + 22;
+    }
+
+    private boolean openEmiRecipeCategory() {
+        try {
+            Class<?> pluginClass = Class.forName("io.wispforest.alloyforgery.compat.emi.AlloyForgeryEmiPlugin");
+            Field categoryField = pluginClass.getField("FORGE_CATEGORY");
+            Object category = categoryField.get(null);
+            if (category == null) return false;
+
+            Class<?> apiClass = Class.forName("dev.emi.emi.api.EmiApi");
+            Class<?> categoryClass = Class.forName("dev.emi.emi.api.recipe.EmiRecipeCategory");
+            Method displayRecipeCategory = apiClass.getMethod("displayRecipeCategory", categoryClass);
+            displayRecipeCategory.invoke(null, category);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

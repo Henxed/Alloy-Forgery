@@ -62,9 +62,9 @@ public interface GeneralPlatformUtils {
 
     //--
 
-    <I extends RecipeInput, T extends Recipe<I>> Stream<RecipeEntry<T>> getAllMatches(ServerRecipeManager manager, RecipeType<T> type, I input, World world);
+    <I extends RecipeInput, T extends Recipe<I>> Stream<RecipeEntry<T>> getAllMatches(RecipeManager manager, RecipeType<T> type, I input, World world);
 
-    <I extends RecipeInput, T extends Recipe<I>> Collection<RecipeEntry<T>> getAllOfType(ServerRecipeManager manager, RecipeType<T> type);
+    <I extends RecipeInput, T extends Recipe<I>> Collection<RecipeEntry<T>> getAllOfType(RecipeManager manager, RecipeType<T> type);
 
     Ingredient createStackIngredient(ItemStack stack);
 

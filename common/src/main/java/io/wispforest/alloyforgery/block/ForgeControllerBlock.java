@@ -13,9 +13,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.*;
 import net.minecraft.util.*;
@@ -43,7 +40,7 @@ public class ForgeControllerBlock extends BlockWithEntity {
     }
 
     public static ForgeControllerBlock of(Identifier forgeDefinitionId, Identifier blockId) {
-        return new ForgeControllerBlock(forgeDefinitionId, Settings.copy(Blocks.BLACKSTONE).registryKey(RegistryKey.of(RegistryKeys.BLOCK, blockId)));
+        return new ForgeControllerBlock(forgeDefinitionId, Settings.copy(Blocks.BLACKSTONE));
     }
 
     @Override
@@ -58,18 +55,18 @@ public class ForgeControllerBlock extends BlockWithEntity {
     }
 
     @Override
-    protected ActionResult onUseWithItem(ItemStack playerStack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    protected ItemActionResult onUseWithItem(ItemStack playerStack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
         if (world.isClient()) {
-            return ActionResult.SUCCESS;
+            return ItemActionResult.SUCCESS;
         }
 
         if (!(world.getBlockEntity(pos) instanceof ForgeControllerBlockEntity controller)) {
-            return ActionResult.PASS_TO_DEFAULT_BLOCK_ACTION;
+            return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
         if (!controller.verifyMultiblock()) {
             player.sendMessage(AlloyForgery.translation("message", "invalid_multiblock").formatted(Formatting.GRAY), true);
-            return ActionResult.SUCCESS;
+            return ItemActionResult.SUCCESS;
         }
 
         final var fuelDefinition = ForgeFuelDataLoader.getFuelForItem(playerStack.getItem());
@@ -80,7 +77,7 @@ public class ForgeControllerBlock extends BlockWithEntity {
             if (!player.getAbilities().creativeMode) {
                 playerStack.decrement(1);
                 player.getInventory().offerOrDrop(returnStack);
-                return ActionResult.SUCCESS.withNewHandStack(returnStack);
+                return ItemActionResult.SUCCESS;
             }
         } else if (!GeneralPlatformUtils.INSTANCE.interactWithFluidStorage(controller, player, hand)) {
             final var screenHandlerFactory = state.createScreenHandlerFactory(world, pos);
@@ -88,17 +85,18 @@ public class ForgeControllerBlock extends BlockWithEntity {
                 GeneralPlatformUtils.INSTANCE.openHandledScreen(player, controller, screenHandlerFactory);
             }
         }
-        return ActionResult.SUCCESS;
+        return ItemActionResult.SUCCESS;
     }
 
     @Override
-    protected void onStateReplaced(BlockState state, ServerWorld world, BlockPos pos, boolean moved) {
-        if (world.getBlockEntity(pos) instanceof ForgeControllerBlockEntity forgeController) {
-            ItemScatterer.spawn(world, pos, forgeController);
-            ItemScatterer.spawn(world, pos.getX(), pos.getY(), pos.getZ(), forgeController.getFuelStack());
+    public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
+        if (state.getBlock() != newState.getBlock()) {
+            if (world.getBlockEntity(pos) instanceof ForgeControllerBlockEntity forgeController) {
+                ItemScatterer.spawn(world, pos, forgeController);
+                ItemScatterer.spawn(world, pos.getX(), pos.getY(), pos.getZ(), forgeController.getFuelStack());
+            }
+            super.onStateReplaced(state, world, pos, newState, moved);
         }
-
-        super.onStateReplaced(state, world, pos, moved);
     }
 
     @Override
@@ -146,7 +144,7 @@ public class ForgeControllerBlock extends BlockWithEntity {
     }
 
     @Override
-    protected int getComparatorOutput(BlockState state, World world, BlockPos pos, Direction direction) {
+    public int getComparatorOutput(BlockState state, World world, BlockPos pos) {
         return world.getBlockEntity(pos, ForgeControllerBlockEntity.FORGE_CONTROLLER_BLOCK_ENTITY)
             .map(ForgeControllerBlockEntity::getCompartorOutput)
             .orElse(0);

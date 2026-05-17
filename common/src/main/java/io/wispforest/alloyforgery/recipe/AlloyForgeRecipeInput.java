@@ -11,7 +11,7 @@ public record AlloyForgeRecipeInput(Inventory inventory) implements RecipeInput 
     }
 
     @Override
-    public int size() {
+    public int getSize() {
         return this.inventory.size();
     }
 

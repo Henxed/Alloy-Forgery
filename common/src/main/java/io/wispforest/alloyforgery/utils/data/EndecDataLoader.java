@@ -1,10 +1,10 @@
 package io.wispforest.alloyforgery.utils.data;
 
-import com.google.common.base.Suppliers;
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.DynamicOps;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonSyntaxException;
+import com.mojang.serialization.JsonOps;
 import io.wispforest.alloyforgery.utils.GeneralPlatformUtils;
 import io.wispforest.endec.Endec;
 import io.wispforest.endec.SerializationContext;
@@ -13,22 +13,19 @@ import io.wispforest.owo.serialization.RegistriesAttribute;
 import net.minecraft.registry.RegistryOps;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.resource.JsonDataLoader;
-import net.minecraft.resource.ResourceFinder;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.profiler.Profiler;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
-import io.wispforest.alloyforgery.mixin.JsonDataLoaderAccessor;
 
 import java.util.*;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 
 // TODO: 1.21.4 ADJUSTMENTS SHOULD BE MADE TO USE LESS DIRECT CODE ANYWAYS
-public abstract class EndecDataLoader<T> extends JsonDataLoader<T> {
+public abstract class EndecDataLoader<T> extends JsonDataLoader {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().setLenient().create();
 
     protected final String type;
 
@@ -42,7 +39,7 @@ public abstract class EndecDataLoader<T> extends JsonDataLoader<T> {
     protected final boolean requiresRegistries;
 
     private EndecDataLoader(Identifier id, String type, Endec<T> endec, SerializationContext context, boolean requiresRegistries, Set<Identifier> value) {
-        super(new DelayedRecursiveCodec<>(), ResourceFinder.json(type));
+        super(GSON, type);
 
         this.id = id;
         this.type = type;
@@ -100,7 +97,7 @@ public abstract class EndecDataLoader<T> extends JsonDataLoader<T> {
         public EndecDataLoader<T> create(Identifier id, ResourceType packType, LoadedDataHandler<T> handler) {
             var loader = new EndecDataLoader<T>(id, this.type, this.endec, this.context, this.requiresRegistries, this.dependencies) {
                 @Override
-                protected void apply(Map<Identifier, T> prepared, ResourceManager manager, Profiler profiler) {
+                protected void applyDecoded(Map<Identifier, T> prepared, ResourceManager manager, Profiler profiler) {
                     handler.handleData(prepared, manager, profiler);
                 }
             };
@@ -124,33 +121,16 @@ public abstract class EndecDataLoader<T> extends JsonDataLoader<T> {
     }
 
     protected void setupCodec() {
-        ((DelayedRecursiveCodec<T>) ((JsonDataLoaderAccessor<T>) this).codec())
-                .setup(this.endec.toString(), codec -> CodecUtils.toCodec(endec, this.getContext()));
+        // JsonDataLoader in 1.21.1 is Gson-backed, so decoding happens in apply().
     }
 
     @Nullable
     private RegistryWrapper.WrapperLookup registries = null;
 
     @Nullable
-    private Function<Store, RegistryWrapper.WrapperLookup> registryGetter = null;
-
-    @Override
-    public void prepareSharedState(Store store) {
-        if (requiresRegistries) {
-            Objects.requireNonNull(registryGetter, "Can not get the needed context for the ManagedEndecDataLoader: " + this.getLoaderId());
-
-            this.registries = registryGetter.apply(store);
-
-            registryGetter = null;
-
-            // Resets the given converted endec to grab new context with current registries
-            setupCodec();
-        }
-    }
-
     @ApiStatus.Internal
-    public EndecDataLoader<T> setRegistryGetter(Function<Store, RegistryWrapper.WrapperLookup> registryGetter) {
-        this.registryGetter = registryGetter;
+    public EndecDataLoader<T> setRegistries(RegistryWrapper.WrapperLookup registries) {
+        this.registries = registries;
 
         return this;
     }
@@ -166,42 +146,25 @@ public abstract class EndecDataLoader<T> extends JsonDataLoader<T> {
     }
 
     @Override
-    protected Map<Identifier, T> prepare(ResourceManager resourceManager, Profiler profiler) {
+    protected void apply(Map<Identifier, JsonElement> prepared, ResourceManager manager, Profiler profiler) {
         if (requiresRegistries && registries == null) {
-            throw new IllegalStateException("Unable to prepare files as the given Registry access has not been setup on the server! [Id: " + this.getLoaderId() + "]");
+            throw new IllegalStateException("Unable to apply files as the given Registry access has not been setup on the server! [Id: " + this.getLoaderId() + "]");
         }
 
-        var entries = super.prepare(resourceManager, profiler);
+        var codec = CodecUtils.toCodec(endec, this.getContext());
+        var ops = requiresRegistries ? RegistryOps.of(JsonOps.INSTANCE, registries) : JsonOps.INSTANCE;
+        var decoded = new LinkedHashMap<Identifier, T>();
 
+        prepared.forEach((identifier, jsonElement) -> {
+            var result = codec.parse(ops, jsonElement);
+            decoded.put(identifier, result.getOrThrow(message -> new JsonSyntaxException("Failed to decode " + identifier + ": " + message)));
+        });
+
+        this.applyDecoded(decoded, manager, profiler);
         this.registries = null;
-
-        return entries;
     }
 
-    private static class DelayedRecursiveCodec<T> implements Codec<T> {
-        private String name;
-        private Supplier<Codec<T>> wrapped;
-
-        public void setup(String name, Function<Codec<T>, Codec<T>> wrapped) {
-            this.name = name;
-            this.wrapped = Suppliers.memoize(() -> wrapped.apply(this));
-        }
-
-        @Override
-        public <S> DataResult<Pair<T, S>> decode(final DynamicOps<S> ops, final S input) {
-            return wrapped.get().decode(ops, input);
-        }
-
-        @Override
-        public <S> DataResult<S> encode(final T input, final DynamicOps<S> ops, final S prefix) {
-            return wrapped.get().encode(input, ops, prefix);
-        }
-
-        @Override
-        public String toString() {
-            return "RecursiveCodec[" + name + ']';
-        }
-    }
+    protected abstract void applyDecoded(Map<Identifier, T> prepared, ResourceManager manager, Profiler profiler);
 
     public interface LoadedDataHandler<T> {
         void handleData(Map<Identifier, T> data, ResourceManager manager, Profiler profiler);

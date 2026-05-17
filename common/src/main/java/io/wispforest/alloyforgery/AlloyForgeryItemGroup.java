@@ -26,10 +26,7 @@ public class AlloyForgeryItemGroup {
             CONTROLLER_CACHE.forEach(entries::add);
         }, ItemGroupTab.DEFAULT_TEXTURE, true));
 
-        group.addButton(ItemGroupButton.github(group, "https://github.com/LordDeatHunter/Alloy-Forgery"));
-        group.addButton(ItemGroupButton.curseforge(group, "https://www.curseforge.com/minecraft/mc-mods/alloy-forgery"));
-        group.addButton(ItemGroupButton.modrinth(group, "https://modrinth.com/mod/alloy-forgery"));
-        group.addButton(ItemGroupButton.discord(group, "https://discord.gg/Pa5wDVm8Xv"));
+        group.addButton(ItemGroupButton.github(group, "https://github.com/Henxed/Alloy-Forgery"));
     }).build();
 
     private static void createControllerCache() {

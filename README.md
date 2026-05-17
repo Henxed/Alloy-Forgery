@@ -1,19 +1,73 @@
-# Alloy Forgery
+# Alloy Forgery (NeoForge 1.21.1 Fork)
 
-[![curseforge](https://img.shields.io/badge/-CurseForge-gray?style=for-the-badge&logo=curseforge&labelColor=orange)](https://www.curseforge.com/minecraft/mc-mods/alloy-forgery)
-[![modrinth](https://img.shields.io/badge/-modrinth-gray?style=for-the-badge&labelColor=green&labelWidth=15&logo=appveyor&logoColor=white)](https://modrinth.com/mod/alloy-forgery)
-[![release](https://img.shields.io/github/v/release/LordDeatHunter/Alloy-Forgery?logo=github&style=for-the-badge)](https://github.com/LordDeatHunter/Alloy-Forgery/releases)
-[![discord](https://img.shields.io/discord/760524772189798431?label=wraith%20coding%20sesh&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/Pa5wDVm8Xv)
+Native NeoForge fork of Alloy Forgery **3.0.7** for **Minecraft 1.21.1**.
 
-## Overview
+This fork is based on upstream NeoForge 3.0.7 and backported to NeoForge 21.1.x without Sinytra Connector.
 
-Alloy smelter mod for Fabric  
+## Upstream Repository
 
-This mod adds a configurable system of different Alloy Forges, which are 10 slot alloy smelters. You can configure what types of forges there are, which items act as fuel as well as how fast they are.  
+Original project: [wisp-forest/alloy-forgery](https://github.com/wisp-forest/alloy-forgery)
 
-If you want to contact us do it through the Wraith Modding Discord: https://discord.gg/Pa5wDVm8Xv
+## Scope
 
-## Credits
+- Minecraft: `1.21.1`
+- Loader: `NeoForge` (`21.1.x`)
+- Mod version lineage: `3.0.7`
+- Runtime dependency: `owo-lib` for NeoForge 1.21
 
-Authored by DH, with contributions from Noaaan and glisco  
-Now fully re-written by glisco
+## What Was Ported / Fixed
+
+- Native backport from NeoForge 1.21.4 APIs to NeoForge 1.21.1 APIs.
+- Restored alloy forge controller definition loading on NeoForge 1.21.1.
+- Fixed controller block/item registration timing for 1.21.1 registry events.
+- Fixed controller crafting recipe injection and 1.21.1 shaped-recipe key format.
+- Fixed ingredient decoding compatibility for 1.21.1 recipe JSON formats.
+- Added/updated JEI and EMI integration for Alloy Forge recipes.
+- Added GUI fuel tooltip (`current / capacity`) in Alloy Forge screen.
+- Updated creative tab buttons (single GitHub button for this fork).
+- Added item model compatibility files for controller items on 1.21.1.
+
+See full technical notes in [`PORTING_NOTES.md`](./PORTING_NOTES.md).
+
+## Keeping Fork Updated (Upstream Sync)
+
+This repository is prepared for regular upstream updates:
+
+```bash
+git remote -v
+# origin   -> https://github.com/Henxed/Alloy-Forgery.git
+# upstream -> https://github.com/wisp-forest/alloy-forgery.git
+
+git fetch upstream
+git checkout main
+git merge upstream/main
+# resolve conflicts (usually in common/neoforge ported files)
+```
+
+Recommended strategy:
+- Keep 1.21.1-specific backport fixes isolated and documented in `PORTING_NOTES.md`.
+- After each upstream merge, run `./gradlew :neoforge:build` on Java 21.
+
+## Build
+
+Use Java 21:
+
+```bash
+./gradlew :neoforge:build
+```
+
+Output jar:
+
+`neoforge/build/libs/alloy-forgery-neoforge-3.0.7+1.21.1.jar`
+
+## GitHub Actions
+
+- `build.yml`: CI build on push/PR.
+- `release.yml`: creates a GitHub Release on tag push and uploads NeoForge jars.
+
+Release notes source:
+- `RELEASE_NOTES.md` (EN + RU, editable before tagging).
+
+## Russian README
+
+Russian version: [`README.ru.md`](./README.ru.md)

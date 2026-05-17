@@ -20,6 +20,16 @@ dependencies {
     // --
 }
 
+sourceSets {
+    main {
+        java {
+            exclude("io/wispforest/alloyforgery/neoforge/compat/rei/**")
+            exclude("io/wispforest/alloyforgery/neoforge/data/**")
+            exclude("io/wispforest/alloyforgery/neoforge/api/**")
+        }
+    }
+}
+
 neoForgeDataFile {
     publishAccessTransformersFile("src/main/resources/META-INF/accesstransformer.cfg")
     publishInterfaceInjectionsFile("src/main/resources/interfaces.json")

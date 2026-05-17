@@ -1,86 +1,94 @@
 package io.wispforest.alloyforgery.neoforge;
 
-import io.wispforest.alloyforgery.neoforge.api.SingleVariantDropletStorage;
 import io.wispforest.alloyforgery.utils.FluidStorage;
 import net.minecraft.fluid.Fluids;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.nbt.NbtCompound;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-public final class FluidHolderImpl extends SingleVariantDropletStorage<FluidResource> implements FluidStorage {
-    private final Runnable onCommitAction;
+public final class FluidHolderImpl implements IFluidHandler, FluidStorage {
+    private static final int CAPACITY = FluidType.BUCKET_VOLUME + 1;
+    private static final long DROPLETS_PER_MB = 81L;
 
-    public FluidHolderImpl(Runnable onCommitAction) {
-        this.onCommitAction = onCommitAction;
+    private final Runnable onChange;
+    private int amount;
+
+    public FluidHolderImpl(Runnable onChange) {
+        this.onChange = onChange;
     }
 
     @Override
-    protected FluidResource getBlankVariant() {
-        return FluidResource.EMPTY;
+    public int getTanks() {
+        return 1;
     }
 
     @Override
-    protected long getCapacity(FluidResource variant) {
-        return SingleVariantDropletStorage.BUCKET_VOLUME + 81;
+    public FluidStack getFluidInTank(int tank) {
+        return this.amount <= 0 ? FluidStack.EMPTY : new FluidStack(Fluids.LAVA, this.amount);
     }
 
     @Override
-    protected void onFinalCommit() {
-        onCommitAction.run();
+    public int getTankCapacity(int tank) {
+        return CAPACITY;
     }
 
     @Override
-    protected boolean canInsert(FluidResource variant) {
-        return variant.is(Fluids.LAVA);
+    public boolean isFluidValid(int tank, FluidStack stack) {
+        return stack.is(Fluids.LAVA);
     }
 
     @Override
-    protected boolean canExtract(FluidResource variant) {
-        return false;
+    public int fill(FluidStack resource, FluidAction action) {
+        if (!isFluidValid(0, resource)) return 0;
+
+        var inserted = Math.min(resource.getAmount(), CAPACITY - this.amount);
+        if (inserted > 0 && action.execute()) {
+            this.amount += inserted;
+            this.onChange.run();
+        }
+
+        return inserted;
     }
 
     @Override
-    public long extractDroplets(FluidResource extractedVariant, long maxAmount, TransactionContext transaction) {
-        return 0;
+    public FluidStack drain(FluidStack resource, FluidAction action) {
+        return FluidStack.EMPTY;
     }
 
     @Override
-    public int extract(int i, FluidResource extractedVariant, int maxAmount, TransactionContext transaction) {
-        return 0;
-    }
-
-    //--
-
-    @Override
-    public void readData(ReadView data) {
-        this.amount = data.getLong("Amount", 0);
-        this.variant = data.read("Variant", FluidResource.OPTIONAL_CODEC).orElse(FluidResource.EMPTY);
+    public FluidStack drain(int maxDrain, FluidAction action) {
+        return FluidStack.EMPTY;
     }
 
     @Override
-    public void writeData(WriteView data) {
-        data.putLong("Amount", this.amount);
-        data.put("Variant", FluidResource.OPTIONAL_CODEC, this.variant);
+    public void readNbt(NbtCompound nbt) {
+        this.amount = nbt.getInt("Amount");
+    }
+
+    @Override
+    public void writeNbt(NbtCompound nbt) {
+        nbt.putInt("Amount", this.amount);
     }
 
     @Override
     public float fullnessAmount() {
-        return this.amount / (float) SingleVariantDropletStorage.BUCKET_VOLUME;
+        return this.amount / (float) FluidType.BUCKET_VOLUME;
     }
 
     @Override
     public long getFluidAmountInDroplets() {
-        return this.amount;
+        return this.amount * DROPLETS_PER_MB;
     }
 
     @Override
     public long setFluidAmountInDroplets(long amount) {
-        var cappedAmount = Math.min(amount, this.getCapacity());
-        var spilledAmount = amount - cappedAmount;
+        var mb = (int) Math.min(CAPACITY, amount / DROPLETS_PER_MB);
+        var spilled = amount - (mb * DROPLETS_PER_MB);
 
-        this.amount = Math.min(amount, this.getCapacity());
+        this.amount = mb;
+        this.onChange.run();
 
-        return spilledAmount <= 0 ? 0 : spilledAmount;
+        return Math.max(0, spilled);
     }
 }

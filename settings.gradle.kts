@@ -19,8 +19,6 @@ dependencyResolutionManagement {
 
 include("common")
 
-include("fabric")
-
 include("neoforge")
 
 rootProject.name = "alloy-forgery"//rootProject.property("mod_name")

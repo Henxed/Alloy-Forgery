@@ -3,14 +3,14 @@
 [versions]
 java = "21"
 
-minecraft = "1.21.10"
-minecraft_base = "1.21.10"
+minecraft = "1.21.1"
+minecraft_base = "1.21.1"
 
-neoforge_minecraft_range = "[1.21.10,)"
-fabric_minecraft_range = "~1.21.10"
+neoforge_minecraft_range = "[1.21.1,1.21.2)"
+fabric_minecraft_range = "~1.21.1"
 
-yarn="1.21.10+build.2"
-yarn_patch_neoforge="1.21+build.6"
+yarn="1.21.1+build.3"
+yarn_patch_neoforge="1.21+build.4"
 
 # https://parchmentmc.org/docs/getting-started
 parchment = "2025.02.16"
@@ -18,15 +18,15 @@ parchment = "2025.02.16"
 # Core Libs
 
 fabric_loader = "0.17.3"           # https://fabricmc.net/develop
-fabric_api    = "0.138.0+1.21.10"    # https://fabricmc.net/develop
+fabric_api    = "0.116.12+1.21.1"    # https://fabricmc.net/develop
 
 fabric_loader_range=">=0.16.9"
 fabric_api_range="*"
 
-neoforge      = "21.10.49-beta"      # https://projects.neoforged.net/neoforged/neoforge
+neoforge      = "21.1.228"      # https://projects.neoforged.net/neoforged/neoforge
 ffapi_base    = "0.4.42+d1308dedd1"
 
-neoforge_range="[21.10.49-beta,)"
+neoforge_range="[21.1.228,21.2)"
 neoforge_loader_range="[4,)"
 
 # Libs
@@ -40,22 +40,22 @@ endec_netty   = "0.1.5"
 endec_gson    = "0.1.6"
 endec_jankson = "0.1.6"
 
-owo_fabric   = "0.12.24+1.21.9"
-owo_neoforge = "0.12.26+1.21.9"
+owo_fabric   = "0.12.15.1+1.21"
+owo_neoforge = "0.12.15.1-beta.6+1.21"
 
-owo_fabric_range   = ">=0.12.24+1.21.9"
-owo_neoforge_range = "[0.12.26+1.21.9,)"
+owo_fabric_range   = ">=0.12.15.1+1.21"
+owo_neoforge_range = "[0.12.15.1-beta.6+1.21,)"
 
 jankson = "1.2.2"
 
 # Item Viewer Info 
-rei      = "21.9.812"
-arch_api = "18.0.8"               # https://modrinth.com/mod/architectury-api/versions
+rei      = "16.0.799"
+arch_api = "13.0.8"               # https://modrinth.com/mod/architectury-api/versions
 
-emi = "1.1.18+1.21.1"
+emi = "1.1.24+1.21.1"
 
-jei_minecraft="1.21.10"
-jei="26.1.0.16"
+jei_minecraft="1.21.1"
+jei="19.27.0.340"
 
 [libraries]
 

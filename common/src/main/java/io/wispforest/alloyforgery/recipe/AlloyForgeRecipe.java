@@ -12,7 +12,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import net.minecraft.component.ComponentChanges;
 import net.minecraft.item.*;
 import net.minecraft.recipe.*;
-import net.minecraft.recipe.book.RecipeBookCategory;
 import net.minecraft.registry.*;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.text.Text;
@@ -25,7 +24,6 @@ import org.jetbrains.annotations.Nullable;
 import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.block.ForgeControllerBlockEntity;
 
-import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Function;
@@ -78,9 +76,9 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
         return this.secondaryID;
     }
 
-    public void finishRecipe(RegistryEntryLookup.RegistryLookup registryLookup, PendingRecipeData pendingData, Function<AlloyForgeRecipe, Identifier> lookup) {
+    public void finishRecipe(DynamicRegistryManager registryManager, PendingRecipeData pendingData, Function<AlloyForgeRecipe, Identifier> lookup) {
         if (pendingData.defaultTag() != null) {
-            final var itemEntryList = registryLookup.getOrThrow(RegistryKeys.ITEM).getOptional(pendingData.defaultTag().getLeft());
+            final var itemEntryList = registryManager.get(RegistryKeys.ITEM).getEntryList(pendingData.defaultTag().getLeft());
 
             itemEntryList.ifPresentOrElse(registryEntries -> {
                 this.output = registryEntries.get(0).value().getDefaultStack();
@@ -166,20 +164,17 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
     }
 
     @SuppressWarnings("SuspiciousToArrayCall")
-    @Nullable
-    private IngredientPlacement ingredientPlacement;
-
     @Override
-    public IngredientPlacement getIngredientPlacement() {
-        if (this.ingredientPlacement == null) {
-            this.ingredientPlacement = IngredientPlacement.forMultipleSlots(
-                    getIngredientsMap().keySet()
-                            .stream()
-                            .map(Optional::of)
-                            .toList());
+    public DefaultedList<Ingredient> getIngredients() {
+        final var allIngredients = new ArrayList<Ingredient>();
+
+        for (Map.Entry<Ingredient, Integer> entry : inputs.entrySet()) {
+            for (int i = 0; i < entry.getValue(); i++) {
+                allIngredients.add(entry.getKey());
+            }
         }
 
-        return this.ingredientPlacement;
+        return DefaultedList.copyOf(Ingredient.EMPTY, allIngredients.toArray(Ingredient[]::new));
     }
 
     public Map<Ingredient, Integer> getIngredientsMap() {
@@ -192,7 +187,7 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
     public ItemStack craft(AlloyForgeRecipeInput input, RegistryWrapper.WrapperLookup lookup) {
         return (input.inventory() instanceof ForgeControllerBlockEntity controller)
             ? getResult(controller.forgeTier().value())
-            : getBaseResult();
+            : getResult(lookup);
     }
 
     public void consumeIngredients(AlloyForgeRecipeInput input) {
@@ -202,11 +197,10 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
 
     @Nullable
     public static DefaultedList<ItemStack> gatherRemainders(RecipeEntry<AlloyForgeRecipe> recipeEntry, AlloyForgeRecipeInput input) {
-        final var id = recipeEntry.id().getValue();
         final var recipe = recipeEntry.value();
-        final var remainders = DefaultedList.ofSize(input.size(), ItemStack.EMPTY);
+        final var remainders = DefaultedList.ofSize(input.getSize(), ItemStack.EMPTY);
         //noinspection UnstableApiUsage
-        final var owoRemainders = RecipeRemainderStorage.has(id) ? RecipeRemainderStorage.get(id) : Map.<Item, ItemStack>of();
+        final var owoRemainders = RecipeRemainderStorage.has(recipeEntry.id()) ? RecipeRemainderStorage.get(recipeEntry.id()) : Map.<Item, ItemStack>of();
 
         if (owoRemainders.isEmpty() && GLOBAL_REMAINDERS.isEmpty()) return null;
 
@@ -229,6 +223,18 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
         }
 
         return setAnyRemainders ? remainders : null;
+    }
+
+    @Override
+    public boolean fits(int width, int height) {
+        return false;
+    }
+
+    @Override
+    @ApiStatus.Internal
+    @Deprecated
+    public ItemStack getResult(RegistryWrapper.WrapperLookup lookup) {
+        return this.output.copy();
     }
 
     /**
@@ -258,18 +264,13 @@ public class AlloyForgeRecipe implements Recipe<AlloyForgeRecipeInput> {
     }
 
     @Override
-    public RecipeSerializer<? extends Recipe<AlloyForgeRecipeInput>> getSerializer() {
+    public RecipeSerializer<?> getSerializer() {
         return AlloyForgeRecipeSerializer.INSTANCE;
     }
 
     @Override
-    public RecipeType<? extends Recipe<AlloyForgeRecipeInput>> getType() {
+    public RecipeType<?> getType() {
         return Type.INSTANCE;
-    }
-
-    @Override
-    public RecipeBookCategory getRecipeBookCategory() {
-        return null;
     }
 
     public int getMinForgeTier() {

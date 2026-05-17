@@ -4,8 +4,8 @@ import io.wispforest.alloyforgery.block.ForgeControllerBlockEntity;
 import io.wispforest.alloyforgery.client.BlockEntityLocation;
 import io.wispforest.alloyforgery.data.providers.ResourceConditionHolder;
 import io.wispforest.alloyforgery.forges.ForgeRegistry;
+import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.neoforge.FluidHolderImpl;
-import io.wispforest.alloyforgery.neoforge.data.NeoforgeResourceConditionHolder;
 import io.wispforest.alloyforgery.utils.FluidStorage;
 import io.wispforest.alloyforgery.utils.GeneralPlatformUtils;
 import io.wispforest.alloyforgery.utils.data.EndecDataLoader;
@@ -22,6 +22,9 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.recipe.*;
 import net.minecraft.recipe.input.RecipeInput;
 import net.minecraft.registry.DynamicRegistryManager;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.resource.ResourceReloader;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
@@ -34,7 +37,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.network.IContainerFactory;
-import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -55,7 +58,7 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
 
     @Override
     public <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(Factory<T> factory) {
-        return new BlockEntityType<T>(factory::create, CONTROLLER_BLOCKS);
+        return new BlockEntityType<T>(factory::create, CONTROLLER_BLOCKS, null);
     }
 
     @Override
@@ -69,7 +72,7 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
 
     @Override
     public boolean interactWithFluidStorage(ForgeControllerBlockEntity controller, PlayerEntity player, Hand hand) {
-        return FluidUtil.interactWithFluidHandler(player, hand, null, controller.<FluidHolderImpl>getFluidHolder());
+        return FluidUtil.interactWithFluidHandler(player, hand, controller.<FluidHolderImpl>getFluidHolder());
     }
 
     @Override
@@ -80,13 +83,13 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
     //--
 
     @Override
-    public <I extends RecipeInput, T extends Recipe<I>> Stream<RecipeEntry<T>> getAllMatches(ServerRecipeManager manager, RecipeType<T> type, I input, World world) {
-        return manager.recipeMap().find(type, input, world);
+    public <I extends RecipeInput, T extends Recipe<I>> Stream<RecipeEntry<T>> getAllMatches(RecipeManager manager, RecipeType<T> type, I input, World world) {
+        return manager.getAllMatches(type, input, world).stream();
     }
 
     @Override
-    public <I extends RecipeInput, T extends Recipe<I>> Collection<RecipeEntry<T>> getAllOfType(ServerRecipeManager manager, RecipeType<T> type) {
-        return manager.recipeMap().getAll(type);
+    public <I extends RecipeInput, T extends Recipe<I>> Collection<RecipeEntry<T>> getAllOfType(RecipeManager manager, RecipeType<T> type) {
+        return manager.listAllOfType(type);
     }
 
     @Override
@@ -122,7 +125,7 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
     public static void registerEndecDataLoaders(ReloadListenerRegistration registration) {
         LOADER_MAP.getOrDefault(registration.getType(), Map.of()).forEach((identifier, loader) -> {
             if (loader.requiresRegistries()) {
-                loader.setRegistryGetter(store -> registration.getRegistry());
+                loader.setRegistries(registration.getRegistry());
             }
 
             registration
@@ -161,7 +164,12 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
 
     @Override
     public ResourceConditionHolder createConditionsHolder() {
-        return new NeoforgeResourceConditionHolder(new ArrayList<>());
+        return new ResourceConditionHolder() {
+            @Override
+            public <T extends net.minecraft.item.ItemConvertible> ResourceConditionHolder withTags(RegistryKey<Registry<T>> key, TagKey<T>... tags) {
+                return this;
+            }
+        };
     }
 
     //--
@@ -180,16 +188,24 @@ public class NeoforgeGeneralPlatformUtils implements GeneralPlatformUtils {
     private static boolean isFrozen = true;
     private static final Map<Identifier, ForgeRegistry.EntryHolder> REGISTERED_ENTRIES = new LinkedHashMap<>();
 
-    public static void handleLoadedEntries() {
-        if (!REGISTERED_ENTRIES.isEmpty()) {
-            for (var value : REGISTERED_ENTRIES.values()) {
-                value.registerBlock();
-                value.registerItem();
-            }
+    public static void handleLoadedBlocks() {
+        if (REGISTERED_ENTRIES.isEmpty()) return;
 
-            REGISTERED_ENTRIES.clear();
+        AlloyForgery.LOGGER.info("Registering {} alloy forge controller blocks", REGISTERED_ENTRIES.size());
+        for (var value : REGISTERED_ENTRIES.values()) {
+            value.registerBlock();
+        }
+    }
+
+    public static void handleLoadedItems() {
+        if (REGISTERED_ENTRIES.isEmpty()) return;
+
+        AlloyForgery.LOGGER.info("Registering {} alloy forge controller items", REGISTERED_ENTRIES.size());
+        for (var value : REGISTERED_ENTRIES.values()) {
+            value.registerItem();
         }
 
+        REGISTERED_ENTRIES.clear();
         isFrozen = false;
     }
 

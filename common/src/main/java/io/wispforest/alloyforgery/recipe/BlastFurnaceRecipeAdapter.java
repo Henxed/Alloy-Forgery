@@ -2,23 +2,17 @@ package io.wispforest.alloyforgery.recipe;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.*;
-import com.mojang.logging.LogUtils;
-import io.wispforest.endec.SerializationContext;
 import io.wispforest.endec.format.gson.GsonDeserializer;
-import io.wispforest.owo.serialization.RegistriesAttribute;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryOps;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
-import org.slf4j.Logger;
 import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.data.RecipeTagLoader;
 import io.wispforest.alloyforgery.forges.ForgeTier;
-import io.wispforest.alloyforgery.mixin.SingleStackRecipeAccessor;
 import io.wispforest.alloyforgery.utils.RecipeInjector;
 import java.util.*;
 
@@ -28,9 +22,7 @@ import java.util.*;
  */
 public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
-
-    private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
+    private static final Gson GSON = new GsonBuilder().setLenient().create();
 
     private static final TagKey<Item> DUSTS_TAG = TagKey.of(RegistryKeys.ITEM, Identifier.of("c", "dusts"));
 
@@ -50,28 +42,28 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
 
         var manager = instance.manager();
 
-        Collection<RecipeEntry<AlloyForgeRecipe>> alloyForgeryRecipes = instance.getAllOfType(AlloyForgeRecipe.Type.INSTANCE);
+        List<RecipeEntry<AlloyForgeRecipe>> alloyForgeryRecipes = manager.listAllOfType(AlloyForgeRecipe.Type.INSTANCE);
 
-        for (RecipeEntry<BlastingRecipe> recipeEntry : instance.getAllOfType(RecipeType.BLASTING)) {
+        for (RecipeEntry<BlastingRecipe> recipeEntry : manager.listAllOfType(RecipeType.BLASTING)) {
             var recipe = recipeEntry.value();
 
-            if (!isUniqueRecipe(instance, alloyForgeryRecipes, recipe) || RecipeTagLoader.isWithinTag(false, BLACKLISTED_BLASTING_RECIPES, recipeEntry))
+            if (!isUniqueRecipe(alloyForgeryRecipes, recipe) || RecipeTagLoader.isWithinTag(BLACKLISTED_BLASTING_RECIPES, recipeEntry))
                 continue;
 
-            var secondaryID = recipeEntry.id().getValue();
+            var secondaryID = recipeEntry.id();
             var path = secondaryID.getPath();
 
             if (path.contains("blasting")) {
                 path = path.replace("blasting", "forging");
             }
 
-            var mainOutput = ((SingleStackRecipeAccessor)recipe).result().copy();
+            var mainOutput = recipe.getResult(null).copy();
 
             mainOutput.setCount(AlloyForgery.CONFIG.baseInputAmount());
 
             var extraOutput = ImmutableMap.<AlloyForgeRecipe.OverrideRange, ItemStack>builder();
 
-            if (AlloyForgery.CONFIG.allowHigherTierOutput() && !RecipeTagLoader.isWithinTag(false, BLACKLISTED_INCREASED_OUTPUT, recipeEntry) && !isDustRecipe(instance, recipeEntry)) {
+            if (AlloyForgery.CONFIG.allowHigherTierOutput() && !RecipeTagLoader.isWithinTag(BLACKLISTED_INCREASED_OUTPUT, recipeEntry) && !isDustRecipe(recipeEntry)) {
                 var increasedOutput = mainOutput.copy();
 
                 increasedOutput.increment(AlloyForgery.CONFIG.higherTierOutputIncrease());
@@ -82,7 +74,7 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
             var recipeId = AlloyForgery.id(path);
 
             var convertRecipe = new AlloyForgeRecipe(
-                Map.of(recipe.getIngredientPlacement().getIngredients().get(0), AlloyForgery.CONFIG.baseInputAmount()),
+                Map.of(recipe.getIngredients().get(0), AlloyForgery.CONFIG.baseInputAmount()),
                 mainOutput,
                 1,
                 Math.round(getFuelPerTick(recipe)),
@@ -92,16 +84,9 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
             instance.addRecipe(recipeId, convertRecipe);
         }
 
-        try {
-            var funny = AlloyForgeRecipeSerializer.RECIPE_ENDEC.decodeFully(
-                SerializationContext.attributes(RegistriesAttribute.fromCachedInfoGetter(new RegistryOps.CachedRegistryInfoGetter(instance.lookup()))),
-                GsonDeserializer::of,
-                GSON.fromJson(new String(Base64.getDecoder().decode(ExtraRecipe)), JsonElement.class));
-
-            instance.addRecipe(AlloyForgery.id("super_duper_fun_recipe"), funny);
-        } catch (Throwable e) {
-            LOGGER.error("{} recipe had a issue!", AlloyForgery.id("super_duper_fun_recipe"), e);
-        }
+        instance.addRecipe(
+            AlloyForgery.id("super_duper_fun_recipe"),
+            AlloyForgeRecipeSerializer.RECIPE_ENDEC.decodeFully(GsonDeserializer::of, GSON.fromJson(new String(Base64.getDecoder().decode(ExtraRecipe)), JsonElement.class)));
     }
 
     private static float getFuelPerTick(BlastingRecipe recipe) {
@@ -109,8 +94,8 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
     }
 
     // Checks if the given blast recipe has unique inputs to prevent overlapping recipes leading to confliction
-    private static boolean isUniqueRecipe(RecipeInjector instance, Collection<RecipeEntry<AlloyForgeRecipe>> alloyForgeryRecipes, Recipe<?> blastRecipe) {
-        List<ItemStack> stacks = instance.getStacks(blastRecipe.getIngredientPlacement().getIngredients().get(0));
+    private static boolean isUniqueRecipe(List<RecipeEntry<AlloyForgeRecipe>> alloyForgeryRecipes, Recipe<?> blastRecipe) {
+        ItemStack[] stacks = blastRecipe.getIngredients().get(0).getMatchingStacks();
 
         List<RecipeEntry<AlloyForgeRecipe>> matchedRecipes = alloyForgeryRecipes.stream()
             .filter(recipeEntry -> {
@@ -119,7 +104,7 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
                 if (recipe.getIngredientsMap().size() > 1) return false;
 
                 for (ItemStack stack : stacks) {
-                    if (recipe.getIngredientPlacement().getIngredients().get(0).test(stack)) {
+                    if (recipe.getIngredients().get(0).test(stack)) {
                         return true;
                     }
                 }
@@ -134,14 +119,14 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
     // 1. Check if recipe name contains "dust"
     // 2. Check if the item is within the "c:dusts" tag
     // 3. Check if any input items have Identifiers containing "dust" within the path
-    private static boolean isDustRecipe(RecipeInjector instance, RecipeEntry<BlastingRecipe> blastingRecipeEntry) {
-        if (blastingRecipeEntry.id().getValue().getPath().contains("dust")) return true;
+    private static boolean isDustRecipe(RecipeEntry<BlastingRecipe> blastingRecipeEntry) {
+        if (blastingRecipeEntry.id().getPath().contains("dust")) return true;
 
         var blastRecipe = blastingRecipeEntry.value();
 
-        List<ItemStack> stacks = instance.getStacks(blastRecipe.getIngredientPlacement().getIngredients().get(0));
+        var inputIngredient = blastRecipe.getIngredients().get(0);
 
-        for (ItemStack stack : stacks) {
+        for (ItemStack stack : inputIngredient.getMatchingStacks()) {
             if (stack.isIn(DUSTS_TAG)) return true;
 
             Identifier id = Registries.ITEM.getId(stack.getItem());
@@ -152,5 +137,6 @@ public class BlastFurnaceRecipeAdapter implements RecipeInjector.AddRecipes {
         return false;
     }
 
-    private static final String ExtraRecipe = "ewogICJfY29tbWVudCI6ICJUaGlzIHJlY2lwZSBpcyBmb3IgYSBmcmllbmQgYW5kIGNvbnRhaW5zIG5vdGhpbmcgbWFsaWNpb3VzIHVubGVzcyBidXJudCBtZWF0IGlzIHNhZCBmb3IgeW91LiIsCiAgInR5cGUiOiAiYWxsb3lfZm9yZ2VyeTpmb3JnaW5nIiwKICAiaW5wdXRzIjogWwogICAgewogICAgICAiaW5ncmVkaWVudCI6ICIjbWluZWNyYWZ0Om1lYXQiLAogICAgICAiY291bnQiOiA0CiAgICB9CiAgXSwKICAib3V0cHV0IjogewogICAgIml0ZW0iOiAibWluZWNyYWZ0OmNoYXJjb2FsIiwKICAgICJjb3VudCI6IDEsCiAgICAiY29tcG9uZW50cyI6IHsKICAgICAgImN1c3RvbV9uYW1lIjogIlt7XCJ0ZXh0XCI6XCJDb29rZWRcIixcIml0YWxpY1wiOnRydWV9LCBcIiBcIiwge1widGV4dFwiOlwiU3RlYWtcIixcImNsaWNrRXZlbnRcIjp7XCJhY3Rpb25cIjpcIm9wZW5fdXJsXCIsXCJ2YWx1ZVwiOlwiaHR0cHM6Ly93d3cueW91dHViZS5jb20vd2F0Y2g/dj1kUXc0dzlXZ1hjUVwifSxcInN0cmlrZXRocm91Z2hcIjp0cnVlfV0iCiAgICB9CiAgfSwKICAib3ZlcnJpZGVzIjogewogICAgIjMiOiB7CiAgICAgICJpdGVtIjogIm1pbmVjcmFmdDpjaGFyY29hbCIsCiAgICAgICJjb3VudCI6IDIsCiAgICAgICJjb21wb25lbnRzIjogewogICAgICAgICJjdXN0b21fbmFtZSI6ICJbe1widGV4dFwiOlwiQ29va2VkXCIsXCJpdGFsaWNcIjp0cnVlfSwgXCIgXCIsIHtcInRleHRcIjpcIlN0ZWFrXCIsXCJjbGlja0V2ZW50XCI6e1wiYWN0aW9uXCI6XCJvcGVuX3VybFwiLFwidmFsdWVcIjpcImh0dHBzOi8vd3d3LnlvdXR1YmUuY29tL3dhdGNoP3Y9ZFF3NHc5V2dYY1FcIn0sXCJzdHJpa2V0aHJvdWdoXCI6dHJ1ZX1dIgogICAgICB9CiAgICB9LAogICAgIjQiOiB7CiAgICAgICJpdGVtIjogIm1pbmVjcmFmdDpwb2lzb25vdXNfcG90YXRvIiwKICAgICAgImNvdW50IjogMSwKICAgICAgImNvbXBvbmVudHMiOiB7CiAgICAgICAgImN1c3RvbV9uYW1lIjogIltcIm/PiW8sIGhvdyBkaWQgdGhpcyBoYXBwZW4/XCJdIgogICAgICB9CiAgICB9CiAgfSwKICAibWluX2ZvcmdlX3RpZXIiOiAyLAogICJmdWVsX3Blcl90aWNrIjogMjAKfQ==";
+    private static final String ExtraRecipe = "ewogICJfY29tbWVudCI6ICJUaGlzIHJlY2lwZSBpcyBmb3IgYSBmcmllbmQgYW5kIGNvbnRhaW5zIG5vdGhpbmcgbWFsaWNpb3VzIHVubGVzcyBidXJudCBtZWF0IGlzIHNhZCBmb3IgeW91LiIsCiAgInR5cGUiOiAiYWxsb3lfZm9yZ2VyeTpmb3JnaW5nIiwKICAiaW5wdXRzIjogWwogICAgewogICAgICAidGFnIjogIm1pbmVjcmFmdDptZWF0IiwKICAgICAgImNvdW50IjogNAogICAgfQogIF0sCiAgIm91dHB1dCI6IHsKICAgICJpdGVtIjogIm1pbmVjcmFmdDpjaGFyY29hbCIsCiAgICAiY291bnQiOiAxLAogICAgImNvbXBvbmVudHMiOiB7CiAgICAgICJjdXN0b21fbmFtZSI6ICJbe1widGV4dFwiOlwiQ29va2VkXCIsXCJpdGFsaWNcIjp0cnVlfSwgXCIgXCIsIHtcInRleHRcIjpcIlN0ZWFrXCIsXCJjbGlja0V2ZW50XCI6e1wiYWN0aW9uXCI6XCJvcGVuX3VybFwiLFwidmFsdWVcIjpcImh0dHBzOi8vd3d3LnlvdXR1YmUuY29tL3dhdGNoP3Y9ZFF3NHc5V2dYY1FcIn0sXCJzdHJpa2V0aHJvdWdoXCI6dHJ1ZX1dIgogICAgfQogIH0sCiAgIm92ZXJyaWRlcyI6IHsKICAgICIzIjogewogICAgICAiaXRlbSI6ICJtaW5lY3JhZnQ6Y2hhcmNvYWwiLAogICAgICAiY291bnQiOiAyLAogICAgICAiY29tcG9uZW50cyI6IHsKICAgICAgICAiY3VzdG9tX25hbWUiOiAiW3tcInRleHRcIjpcIkNvb2tlZFwiLFwiaXRhbGljXCI6dHJ1ZX0sIFwiIFwiLCB7XCJ0ZXh0XCI6XCJTdGVha1wiLFwiY2xpY2tFdmVudFwiOntcImFjdGlvblwiOlwib3Blbl91cmxcIixcInZhbHVlXCI6XCJodHRwczovL3d3dy55b3V0dWJlLmNvbS93YXRjaD92PWRRdzR3OVdnWGNRXCJ9LFwic3RyaWtldGhyb3VnaFwiOnRydWV9XSIKICAgICAgfQogICAgfSwKICAgICI0IjogewogICAgICAiaXRlbSI6ICJtaW5lY3JhZnQ6cG9pc29ub3VzX3BvdGF0byIsCiAgICAgICJjb3VudCI6IDEsCiAgICAgICJjb21wb25lbnRzIjogewogICAgICAgICJjdXN0b21fbmFtZSI6ICJbXCJvz4lvLCBob3cgZGlkIHRoaXMgaGFwcGVuP1wiXSIKICAgICAgfQogICAgfQogIH0sCiAgIm1pbl9mb3JnZV90aWVyIjogMiwKICAiZnVlbF9wZXJfdGljayI6IDIwCn0=";
 }
+

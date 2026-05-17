@@ -34,7 +34,7 @@ public record RawAlloyForgeRecipe(Map<Ingredient, Integer> inputs, OutputData ou
             var ingredient = countedIngredient.ingredient();
 
             if (unprocessedData.containsKey(ingredient) && (AlloyForgery.CONFIG.strictRecipeChecks() || LoaderPlatformUtils.INSTANCE.isDevelopmentEnvironment())) {
-                var jsonData = Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient)
+                var jsonData = Ingredient.ALLOW_EMPTY_CODEC.encodeStart(JsonOps.INSTANCE, ingredient)
                     .result()
                     .map(JsonElement::toString)
                     .orElse("Error Unknown");

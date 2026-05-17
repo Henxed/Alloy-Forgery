@@ -34,6 +34,8 @@ public class AlloyForgeScreenHandler extends ScreenHandler {
 
     private final SyncedProperty<Integer> smeltProgress;
     private final SyncedProperty<Integer> fuelProgress;
+    private final SyncedProperty<Integer> fuelAmount;
+    private final SyncedProperty<Integer> fuelCapacity;
     private final SyncedProperty<Integer> lavaProgress;
     private final SyncedProperty<Integer> requiredTierToCraft;
 
@@ -52,6 +54,8 @@ public class AlloyForgeScreenHandler extends ScreenHandler {
 
         this.smeltProgress = createProperty(Integer.class, forge, (provider) -> provider.smeltProgress, 0);
         this.fuelProgress = createProperty(Integer.class, forge, (provider) -> provider.fuelProgress, 0);
+        this.fuelAmount = createProperty(Integer.class, forge, (provider) -> provider.fuelAmount, 0);
+        this.fuelCapacity = createProperty(Integer.class, forge, (provider) -> provider.fuelCapacity, 0);
         this.lavaProgress = createProperty(Integer.class, forge, (provider) -> provider.lavaProgress, 0);
         this.requiredTierToCraft = createProperty(Integer.class, forge, (provider) -> provider.requiredTierToCraft, -1);
 
@@ -173,6 +177,14 @@ public class AlloyForgeScreenHandler extends ScreenHandler {
 
     public int getLavaProgress() {
         return this.lavaProgress.get();
+    }
+
+    public int getFuelAmount() {
+        return this.fuelAmount.get();
+    }
+
+    public int getFuelCapacity() {
+        return this.fuelCapacity.get();
     }
 
     public int getRequiredTierData() {

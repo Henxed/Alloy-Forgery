@@ -11,8 +11,6 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.ForgeControllerItem;
@@ -60,8 +58,7 @@ public class ForgeRegistry {
             return new ForgeControllerItem(
                 controllerBlock(),
                 new Item.Settings()
-                    .registryKey(RegistryKey.of(RegistryKeys.ITEM, controllerId))
-                    .useBlockPrefixedTranslationKey()
+
             );
         }
 
@@ -87,6 +84,7 @@ public class ForgeRegistry {
 
     static void registerDefinition(Identifier forgeDefinitionId, ForgeDefinition definition) {
         final var controllerId = AlloyForgery.id(Registries.BLOCK.getId(definition.material()).getPath() + "_forge_controller");
+        AlloyForgery.LOGGER.info("Queueing forge definition '{}' -> controller '{}'", forgeDefinitionId, controllerId);
 
         GeneralPlatformUtils.INSTANCE.handleDefinitionEntry(new EntryHolder(forgeDefinitionId, controllerId, ForgeControllerBlock::of));
 

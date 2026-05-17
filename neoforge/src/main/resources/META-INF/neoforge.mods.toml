@@ -5,6 +5,7 @@ license = "${mod_license}"
 
 [[mods]]
 modId = "${neoforge_mod_id}"
+namespace = "alloy-forgery"
 version = "${mod_version}"
 displayName = "${mod_name}"
 provides = ["alloy-forgery"]
@@ -24,21 +25,21 @@ config = '${mod_id}-common.mixins.json'
 [[mixins]]
 config = '${mod_id}-neoforge.mixins.json'
 
-[[dependencies.${mod_id}]]
+[[dependencies.${neoforge_mod_id}]]
 modId = "neoforge"
 required = true
 versionRange = "${neoforge_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.${mod_id}]]
+[[dependencies.${neoforge_mod_id}]]
 modId = "minecraft"
 required = true
 versionRange = "${neoforge_minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.${mod_id}]]
+[[dependencies.${neoforge_mod_id}]]
 modId = "owo"
 required = true
 versionRange = "${owo_neoforge_version_range}"

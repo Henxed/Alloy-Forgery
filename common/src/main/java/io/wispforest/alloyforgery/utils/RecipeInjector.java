@@ -6,17 +6,13 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.*;
-import net.minecraft.recipe.display.SlotDisplayContexts;
 import net.minecraft.recipe.input.RecipeInput;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
-import io.wispforest.alloyforgery.mixin.PreparedRecipesAccessor;
 import io.wispforest.alloyforgery.mixin.ServerRecipeManagerAccessor;
 
 import java.util.Collection;
@@ -46,13 +42,13 @@ public final class RecipeInjector {
         }
     });
 
-    private final ServerRecipeManager manager;
+    private final RecipeManager manager;
     private final World world;
 
     private final Multimap<RecipeType<?>, RecipeEntry<?>> recipes = HashMultimap.create();
     private final Map<Identifier, RecipeEntry<?>> recipesById = new HashMap<>();
 
-    public RecipeInjector(ServerRecipeManager manager, World world) {
+    public RecipeInjector(RecipeManager manager, World world) {
         this.manager = manager;
         this.world = world;
     }
@@ -74,7 +70,7 @@ public final class RecipeInjector {
 
         var bl = getAllOfType(type)
             .stream()
-            .anyMatch(recipeEntry -> id.equals(recipeEntry.id().getValue()));
+            .anyMatch(recipeEntry -> id.equals(recipeEntry.id()));
 
         if (bl) {
             LOGGER.error("[RecipeInjector]: Unable to add a given recipe due to being the same Identifier with the given Type. [ID: {}]", id);
@@ -82,7 +78,7 @@ public final class RecipeInjector {
             return;
         }
 
-        var recipeEntry = new RecipeEntry<>(RegistryKey.of(RegistryKeys.RECIPE, id), recipe);
+        var recipeEntry = new RecipeEntry<>(id, recipe);
 
         recipes.put(recipe.getType(), recipeEntry);
         recipesById.put(id, recipeEntry);
@@ -102,7 +98,7 @@ public final class RecipeInjector {
     /**
      * @return The current instance of the {@link RecipeManager}
      */
-    public ServerRecipeManager manager() {
+    public RecipeManager manager() {
         return this.manager;
     }
 
@@ -111,9 +107,7 @@ public final class RecipeInjector {
     }
 
     public List<ItemStack> getStacks(Ingredient ingredient) {
-        var ctx = SlotDisplayContexts.createParameters(this.world);
-
-        return ingredient.toDisplay().getStacks(ctx);
+        return java.util.Arrays.asList(ingredient.getMatchingStacks());
     }
 
     /**
@@ -131,13 +125,13 @@ public final class RecipeInjector {
 
         ADD_RECIPES.invoker().addRecipes(injector);
 
-        var preparedRecipesAccessor = (PreparedRecipesAccessor) ((ServerRecipeManagerAccessor) manager).af$preparedRecipes();
+        var managerAccessor = (ServerRecipeManagerAccessor) manager;
 
-        injector.recipes.putAll(preparedRecipesAccessor.af$getRecipes());
-        injector.recipesById.putAll(preparedRecipesAccessor.af$getRecipesById());
+        injector.recipes.putAll(managerAccessor.af$getRecipes());
+        injector.recipesById.putAll(managerAccessor.af$getRecipesById());
 
-        preparedRecipesAccessor.af$setRecipes(ImmutableMultimap.copyOf(injector.recipes));
-        preparedRecipesAccessor.af$setRecipesById(ImmutableMap.copyOf(injector.recipesById));
+        managerAccessor.af$setRecipes(ImmutableMultimap.copyOf(injector.recipes));
+        managerAccessor.af$setRecipesById(ImmutableMap.copyOf(injector.recipesById));
 
         injector.recipes.clear();
         injector.recipesById.clear();

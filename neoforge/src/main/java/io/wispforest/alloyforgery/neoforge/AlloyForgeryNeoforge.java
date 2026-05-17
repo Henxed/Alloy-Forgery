@@ -21,16 +21,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.jarcontents.JarContents;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforgespi.language.IModInfo;
 import org.apache.commons.io.FilenameUtils;
 
@@ -47,8 +46,8 @@ public class AlloyForgeryNeoforge {
 
         AlloyForgery.LOGGER.info(AlloyForgery.MOD_ID + " is now loading!");
 
-        NeoForge.EVENT_BUS.<AddServerReloadListenersEvent>addListener((event) -> {
-            event.addListener(RecipeTagLoader.ID, RecipeTagLoader.INSTANCE);
+        NeoForge.EVENT_BUS.<AddReloadListenerEvent>addListener((event) -> {
+            event.addListener(RecipeTagLoader.INSTANCE);
 
             NeoforgeGeneralPlatformUtils.registerEndecDataLoaders(new NeoforgeGeneralPlatformUtils.ReloadListenerRegistration() {
                 @Override
@@ -63,23 +62,19 @@ public class AlloyForgeryNeoforge {
 
                 @Override
                 public NeoforgeGeneralPlatformUtils.ReloadListenerRegistration addListener(Identifier id, ResourceReloader listener) {
-                    event.addListener(id, listener);
+                    event.addListener(listener);
 
                     return this;
                 }
 
                 @Override
                 public NeoforgeGeneralPlatformUtils.ReloadListenerRegistration addDependency(Identifier id, Collection<Identifier> dependencies) {
-                    for (var dependency : dependencies) {
-                        event.addDependency(dependency, id);
-                    }
-
                     return this;
                 }
             });
         });
 
-        ForgeDefinition.runDataLoaders();
+        ForgeDefinitionBootstrap.load();
 
         modBus.<FMLCommonSetupEvent>addListener(event -> {
             AlloyForgery.init();
@@ -90,7 +85,7 @@ public class AlloyForgeryNeoforge {
         });
 
         modBus.<RegisterCapabilitiesEvent>addListener(capabilityEvent -> {
-            capabilityEvent.registerBlockEntity(Capabilities.Fluid.BLOCK, ForgeControllerBlockEntity.FORGE_CONTROLLER_BLOCK_ENTITY, (blockEntity, context) -> {
+            capabilityEvent.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ForgeControllerBlockEntity.FORGE_CONTROLLER_BLOCK_ENTITY, (blockEntity, context) -> {
                 return blockEntity.<FluidHolderImpl>getFluidHolder();
             });
 
@@ -103,7 +98,7 @@ public class AlloyForgeryNeoforge {
 //                return null;
 //            });
 
-            capabilityEvent.registerBlockEntity(Capabilities.Item.BLOCK, ForgeControllerBlockEntity.FORGE_CONTROLLER_BLOCK_ENTITY, WorldlyContainerWrapper::new);
+            capabilityEvent.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ForgeControllerBlockEntity.FORGE_CONTROLLER_BLOCK_ENTITY, SidedInvWrapper::new);
         });
 
         modBus.<RegisterEvent>addListener(event -> {
@@ -111,10 +106,9 @@ public class AlloyForgeryNeoforge {
             event.register(RegistryKeys.RECIPE_TYPE, helper -> AlloyForgery.registerRecipeTypes());
             event.register(RegistryKeys.RECIPE_SERIALIZER, helper -> AlloyForgery.registerRecipeSerializers());
             event.register(RegistryKeys.SCREEN_HANDLER, helper -> AlloyForgery.registerScreenHandlerType());
-            event.register(RegistryKeys.SLOT_DISPLAY, helper -> AlloyForgery.registerSlotDisplays());
             event.register(RegistryKeys.ITEM_GROUP, helper -> AlloyForgery.registerItemGroup());
-            event.register(RegistryKeys.BLOCK, helper -> NeoforgeGeneralPlatformUtils.handleLoadedEntries());
-            event.register(RegistryKeys.ITEM, helper -> NeoforgeGeneralPlatformUtils.handleLoadedEntries());
+            event.register(RegistryKeys.BLOCK, helper -> NeoforgeGeneralPlatformUtils.handleLoadedBlocks());
+            event.register(RegistryKeys.ITEM, helper -> NeoforgeGeneralPlatformUtils.handleLoadedItems());
         });
 
         NeoForge.EVENT_BUS.<OnDatapackSyncEvent>addListener(event -> {

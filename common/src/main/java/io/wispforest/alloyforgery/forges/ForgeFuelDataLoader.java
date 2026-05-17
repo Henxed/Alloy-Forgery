@@ -15,6 +15,7 @@ import io.wispforest.alloyforgery.utils.data.EndecDataLoader;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ForgeFuelDataLoader {
@@ -27,8 +28,13 @@ public class ForgeFuelDataLoader {
 
     public static final Identifier LOADER_ID = AlloyForgery.id("forge_fuel_loader");
 
+    public static final StructEndec<List<Pair<Item, ForgeFuelDefinition>>> FUEL_ENTRIES = StructEndecBuilder.of(
+        FUEL_ENTRY.listOf().fieldOf("fuels", entries -> entries),
+        entries -> entries
+    );
+
     public static void init() {
-        EndecDataLoader.builder("alloy_forge_fuels", FUEL_ENTRY.listOf().structOf("fuels"))
+        EndecDataLoader.builder("alloy_forge_fuels", FUEL_ENTRIES)
             .create(LOADER_ID, ResourceType.SERVER_DATA, (data, manager, profiler) -> {
                 data.values().stream()
                     .flatMap(Collection::stream)

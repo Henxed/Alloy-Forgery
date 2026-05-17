@@ -2,7 +2,6 @@ package io.wispforest.alloyforgery.neoforge.client;
 
 import io.wispforest.alloyforgery.AlloyForgery;
 import io.wispforest.alloyforgery.client.AlloyForgeryClient;
-import io.wispforest.alloyforgery.neoforge.data.AlloyForgeryData;
 import io.wispforest.alloyforgery.neoforge.utils.NeoforgeGeneralPlatformUtils;
 import net.minecraft.registry.DynamicRegistryManager;
 import net.minecraft.resource.ResourceReloader;
@@ -13,7 +12,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Collection;
@@ -25,9 +24,7 @@ public class AlloyForgeryClientNeoforgeInit {
             AlloyForgeryClient.init();
         });
 
-        modBus.addListener(AlloyForgeryData::onInitializeDataGenerator);
-
-        modBus.<AddClientReloadListenersEvent>addListener(event -> {
+        modBus.<RegisterClientReloadListenersEvent>addListener(event -> {
             NeoforgeGeneralPlatformUtils.registerEndecDataLoaders(new NeoforgeGeneralPlatformUtils.ReloadListenerRegistration() {
                 @Override
                 public ResourceType getType() {
@@ -36,17 +33,13 @@ public class AlloyForgeryClientNeoforgeInit {
 
                 @Override
                 public NeoforgeGeneralPlatformUtils.ReloadListenerRegistration addListener(Identifier id, ResourceReloader listener) {
-                    event.addListener(id, listener);
+                    event.registerReloadListener(listener);
 
                     return this;
                 }
 
                 @Override
                 public NeoforgeGeneralPlatformUtils.ReloadListenerRegistration addDependency(Identifier id, Collection<Identifier> dependencies) {
-                    for (var dependency : dependencies) {
-                        event.addDependency(dependency, id);
-                    }
-
                     return this;
                 }
             });

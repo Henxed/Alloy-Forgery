@@ -1,22 +1,16 @@
 package io.wispforest.alloyforgery.neoforge.mixin.owo;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import io.wispforest.owo.Owo;
 import io.wispforest.owo.moddata.ModDataConsumer;
 import io.wispforest.owo.moddata.ModDataLoader;
 import net.minecraft.util.Identifier;
-import net.neoforged.fml.jarcontents.JarContents;
-import net.neoforged.neoforgespi.language.IModInfo;
-import org.apache.commons.io.FilenameUtils;
-import org.spongepowered.asm.mixin.Final;
+import net.neoforged.fml.loading.moddiscovery.ModInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 
-import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,40 +18,24 @@ import java.util.Map;
 @Mixin(ModDataLoader.class)
 public class ModDataLoaderMixin {
     @Shadow
-    @Final
-    private static Gson GSON;
-
-    @WrapMethod(method = "lambda$load$0")
-    private static void adjustOutput(ModDataConsumer consumer, Map<Identifier, JsonObject> foundFiles, IModInfo container, Operation<Void> original) {
-        var modids = new ArrayList<>(container.getConfig().<List<String>>getConfigElement("provides").orElse(List.of()));
-
-        modids.add(container.getModId());
-
-        for (var currentModid : modids) {
-            var relativePath = String.format("data/%s/%s", currentModid, consumer.getDataSubdirectory());
-
-            tryLoadJarContentsFrom(GSON, foundFiles, currentModid, container.getOwningFile().getFile().getContents(), relativePath);
-        }
+    private static void tryLoadFilesFrom(Map<Identifier, JsonObject> foundFiles, String namespace, Path path) {
+        throw new AssertionError();
     }
 
-    @Unique
-    private static void tryLoadJarContentsFrom(Gson GSON, Map<Identifier, JsonObject> foundFiles, String namespace, JarContents jarContents, String relativePath) {
-        try {
-            jarContents.visitContent(relativePath, (path, resource) -> {
-                if (!path.endsWith(".json")) return;
+    @WrapMethod(method = "lambda$load$0")
+    private static void adjustOutput(ModDataConsumer consumer, Map<Identifier, JsonObject> foundFiles, ModInfo container, Operation<Void> original) {
+        var modids = new ArrayList<>(container.<List<String>>getConfigElement("provides").orElse(List.of()));
 
-                try {
-                    try (final var reader = resource.bufferedReader()) {
-                        var idPath = path.replace(relativePath + "/",  "");
+        modids.add(container.getModId());
+        modids.add(container.getNamespace());
 
-                        foundFiles.put(Identifier.of(namespace, FilenameUtils.removeExtension(idPath)), GSON.fromJson(reader, JsonObject.class));
-                    }
-                } catch (IOException e) {
-                    Owo.LOGGER.warn("### Unable to open data file {} ++ Stacktrace below ###", path, e);
-                }
-            });
-        } catch (Exception e) {
-            Owo.LOGGER.error("### Unable to traverse data tree {}:{} ++ Stacktrace below ###", namespace, relativePath, e);
+        for (var currentModid : modids) {
+            var dataPath = container.getOwningFile()
+                .getFile()
+                .getFilePath()
+                .resolve(String.format("data/%s/%s", currentModid, consumer.getDataSubdirectory()));
+
+            tryLoadFilesFrom(foundFiles, currentModid, dataPath);
         }
     }
 }

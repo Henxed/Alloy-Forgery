@@ -8,8 +8,6 @@ import io.wispforest.endec.Endec;
 import io.wispforest.endec.StructEndec;
 import io.wispforest.endec.format.gson.GsonEndec;
 import io.wispforest.endec.impl.StructEndecBuilder;
-import io.wispforest.owo.registration.ComplexRegistryAction;
-import io.wispforest.owo.registration.RegistryHelper;
 import io.wispforest.owo.serialization.endec.MinecraftEndecs;
 import net.minecraft.block.Block;
 import net.minecraft.recipe.RecipeSerializer;
@@ -72,17 +70,17 @@ public record ForgeDefinition(Block material, ImmutableList<Block> additionalMat
 
     @ApiStatus.Internal
     private static void loadAndEnqueue(Identifier id, RawForgeDefinition rawForgeDefinition) {
-        final var action = ComplexRegistryAction.Builder.create(() -> {
-            final var mainMaterial = Registries.BLOCK.get(rawForgeDefinition.materialId());
-            final var additionalMaterialsBuilder = new ImmutableList.Builder<Block>();
-            rawForgeDefinition.additionalMaterialIds().forEach(identifier -> additionalMaterialsBuilder.add(Registries.BLOCK.get(identifier)));
+        final var mainMaterial = Registries.BLOCK.get(rawForgeDefinition.materialId());
+        final var additionalMaterialsBuilder = new ImmutableList.Builder<Block>();
+        rawForgeDefinition.additionalMaterialIds().forEach(identifier -> additionalMaterialsBuilder.add(Registries.BLOCK.get(identifier)));
 
-            final var definition = new ForgeDefinition(mainMaterial, additionalMaterialsBuilder.build());
+        final var definition = new ForgeDefinition(mainMaterial, additionalMaterialsBuilder.build());
+        ForgeRegistry.registerDefinition(id, definition);
+    }
 
-            ForgeRegistry.registerDefinition(id, definition);
-        }).entries(rawForgeDefinition.blockIds()).build();
-
-        RegistryHelper.get(Registries.BLOCK).runWhenPresent(action);
+    @ApiStatus.Internal
+    public static void loadAndEnqueueRaw(Identifier id, Identifier materialId, List<Identifier> additionalMaterialIds, boolean isBlockEntity) {
+        loadAndEnqueue(id, new RawForgeDefinition(materialId, additionalMaterialIds, isBlockEntity));
     }
 
     public boolean isBlockValid(Block block) {
@@ -101,8 +99,12 @@ public record ForgeDefinition(Block material, ImmutableList<Block> additionalMat
                     "###"
                 ],
                 "key": {
-                    "#": "{material}",
-                    "B": "minecraft:blast_furnace"
+                    "#": {
+                        "item": "{material}"
+                    },
+                    "B": {
+                        "item": "minecraft:blast_furnace"
+                    }
                 },
                 "result": {
                     "id": "{controller}",
@@ -136,6 +138,7 @@ public record ForgeDefinition(Block material, ImmutableList<Block> additionalMat
 
     public static void injectRecipeAdditions() {
         RecipeInjector.ADD_RECIPES.register(instance -> {
+            int added = 0;
             for (var forgeEntry : ForgeRegistry.getForgeEntries()) {
                 var id = forgeEntry.getKey();
 
@@ -147,10 +150,12 @@ public record ForgeDefinition(Block material, ImmutableList<Block> additionalMat
                             .getFirst();
 
                     instance.addRecipe(id.withSuffixedPath("_recipe"), recipe);
+                    added++;
                 } catch (Throwable e) {
                     LOGGER.error("{} recipe had a issue!", id, e);
                 }
             }
+            LOGGER.info("Injected {} forge controller crafting recipes", added);
         });
     }
 

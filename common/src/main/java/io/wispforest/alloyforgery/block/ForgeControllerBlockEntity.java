@@ -26,8 +26,6 @@ import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.ItemScatterer;
@@ -77,6 +75,8 @@ public class ForgeControllerBlockEntity extends BlockEntity implements Implement
     public final ExtObservable<Integer> smeltProgress = ExtObservable.of(0);
     public final ExtObservable<Integer> fuelProgress = ExtObservable.of(0);
     public final ExtObservable<Integer> lavaProgress = ExtObservable.of(0);
+    public final ExtObservable<Integer> fuelAmount = ExtObservable.of(0);
+    public final ExtObservable<Integer> fuelCapacity = ExtObservable.of(ForgeTier.DEFAULT.fuelCapacity());
 
     public ForgeControllerBlockEntity(BlockPos pos, BlockState state) {
         super(FORGE_CONTROLLER_BLOCK_ENTITY, pos, state);
@@ -101,29 +101,38 @@ public class ForgeControllerBlockEntity extends BlockEntity implements Implement
     }
 
     @Override
-    protected void readData(ReadView view) {
-        Inventories.readData(view, items);
-        this.disabledSlots.set(view.get(DISABLED_SLOT_KEY));
+    protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        Inventories.readNbt(nbt, items, registryLookup);
+        this.disabledSlots.set(DISABLED_SLOT_KEY.endec().decodeFully(
+            io.wispforest.owo.serialization.format.nbt.NbtDeserializer::of,
+            nbt.get(DISABLED_SLOT_KEY.key())
+        ));
 
-        this.currentSmeltTime = view.getInt("CurrentSmeltTime", 0);
-        this.fuel = view.getInt("Fuel", 0);
+        this.currentSmeltTime = nbt.getInt("CurrentSmeltTime");
+        this.fuel = nbt.getInt("Fuel");
+        this.fuelAmount.set(Math.round(this.fuel));
+        this.fuelCapacity.set(this.forgeTier().fuelCapacity());
 
-        final var fluidData = view.getReadView("FuelFluidInput");
+        final var fluidNbt = nbt.getCompound("FuelFluidInput");
 
-        this.fluidHolder.readData(fluidData);
+        this.fluidHolder.readNbt(fluidNbt);
     }
 
     @Override
-    protected void writeData(WriteView view) {
-        Inventories.writeData(view, items);
-        view.put(DISABLED_SLOT_KEY, this.disabledSlots.get());
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        Inventories.writeNbt(nbt, items, registryLookup);
+        nbt.put(DISABLED_SLOT_KEY.key(), DISABLED_SLOT_KEY.endec().encodeFully(
+            io.wispforest.owo.serialization.format.nbt.NbtSerializer::of,
+            this.disabledSlots.get()
+        ));
 
-        view.putInt("Fuel", Math.round(fuel));
-        view.putInt("CurrentSmeltTime", currentSmeltTime);
+        nbt.putInt("Fuel", Math.round(fuel));
+        nbt.putInt("CurrentSmeltTime", currentSmeltTime);
 
-        final var fluidNbt = view.get("FuelFluidInput");
+        final var fluidNbt = new NbtCompound();
 
-        this.fluidHolder.writeData(fluidNbt);
+        this.fluidHolder.writeNbt(fluidNbt);
+        nbt.put("FuelFluidInput", fluidNbt);
     }
 
     public <F extends FluidStorage> F getFluidHolder() {
@@ -200,6 +209,8 @@ public class ForgeControllerBlockEntity extends BlockEntity implements Implement
     }
 
     public void tick() {
+        this.fuelAmount.set(Math.round(this.fuel));
+        this.fuelCapacity.set(this.forgeTier().fuelCapacity());
         this.smeltProgress.set(Math.round((this.currentSmeltTime / (float) forgeTier().maxSmeltTime()) * 19));
         this.fuelProgress.set(Math.round((this.fuel / (float) forgeTier().fuelCapacity()) * 48));
         this.lavaProgress.set(Math.round(this.fluidHolder.fullnessAmount() * 50));

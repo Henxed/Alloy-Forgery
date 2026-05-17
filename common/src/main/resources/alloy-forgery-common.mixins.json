@@ -9,13 +9,9 @@
     "registry.DefaultedRegistryMixin",
     "registry.SimpleRegistryMixin",
     "HopperBlockEntityAccessor",
-    "PreparedRecipesAccessor",
     "ServerRecipeManagerAccessor",
     "RecipeEntryMixin",
     "PlayerManagerMixin",
-    "JsonDataLoaderAccessor",
-    "SingleStackRecipeAccessor",
-    "DataResultErrorMixin",
     "RegistryEntryListNamedMixin"
   ],
   "client": [],

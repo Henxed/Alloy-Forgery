@@ -6,7 +6,7 @@
   "mixins": [
     "neoforge.BlockCapabilityMixin",
     "ItemGroupAccessor",
-    "owo.ModDataLoaderMixin"
+    "emi.EmiAgnosNeoForgeMixin"
   ],
   "client": [],
   "injectors": {
