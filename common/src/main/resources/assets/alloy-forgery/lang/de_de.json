@@ -61,6 +61,8 @@
   ],
   "message.alloy-forgery.invalid_multiblock": "Ungültige Multiblockstruktur",
   "itemGroup.alloy-forgery.main": "Legieren",
-  "tooltip.alloy-forgery.fuel_amount": "Brennstoff"
+  "tooltip.alloy-forgery.fuel_amount": "Brennstoff",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Slot-Umschaltung deaktivieren",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Slot-Umschaltung aktivieren",
+  "tooltip.alloy-forgery.invalid_tier": "Dieses Rezept erfordert eine Schmelzensteuerung der Stufe %d"
 }
-

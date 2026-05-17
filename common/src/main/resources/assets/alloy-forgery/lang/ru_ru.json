@@ -12,6 +12,8 @@
   "tooltip.alloy-forgery.recipe.min_tier": "Требуемый уровень: %d",
   "tooltip.alloy-forgery.recipe.fuel_per_tick": "Расход топлива в тик: %d",
   "message.alloy-forgery.invalid_multiblock": "Есть ошибки в составлении многоблочной структуры",
-  "itemGroup.alloy-forgery.main": "Alloy Forgery"
+  "itemGroup.alloy-forgery.main": "Alloy Forgery",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Отключить переключение слотов",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Включить переключение слотов",
+  "tooltip.alloy-forgery.invalid_tier": "Этот рецепт требует Контроллер кузницы уровня %d"
 }
-

@@ -13,6 +13,8 @@
   "tooltip.alloy-forgery.recipe.fuel_per_tick": "틱당 연료: %d",
   "message.alloy-forgery.invalid_multiblock": "잘못된 멀티블록 구성",
   "itemGroup.alloy-forgery.main": "Alloy Forgery",
-  "tooltip.alloy-forgery.fuel_amount": "연료"
+  "tooltip.alloy-forgery.fuel_amount": "연료",
+  "tooltip.alloy-forgery.slot_toggle_enable": "슬롯 전환 끄기",
+  "tooltip.alloy-forgery.slot_toggle_disable": "슬롯 전환 켜기",
+  "tooltip.alloy-forgery.invalid_tier": "이 레시피에는 %d티어 단조 제어 장치가 필요합니다"
 }
-

@@ -13,6 +13,8 @@
   "tooltip.alloy-forgery.recipe.fuel_per_tick": "snackz per tick: %d",
   "message.alloy-forgery.invalid_multiblock": "bad blockus, sad kitteh",
   "itemGroup.alloy-forgery.main": "frOgery controlZ",
-  "tooltip.alloy-forgery.fuel_amount": "Fuyul"
+  "tooltip.alloy-forgery.fuel_amount": "Fuyul",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Disabl slot togglin",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Enabl slot togglin",
+  "tooltip.alloy-forgery.invalid_tier": "This recipe requires a Forge Controller of Tier %d"
 }
-

@@ -63,6 +63,8 @@
   "message.alloy-forgery.invalid_multiblock": "El configuración de multibloque no es válida",
   "itemGroup.alloy-forgery.main": "Forja de aleación",
   "emi.category.alloy-forgery.alloy_forge": "Forja de aleación",
-  "tooltip.alloy-forgery.fuel_amount": "Combustible"
+  "tooltip.alloy-forgery.fuel_amount": "Combustible",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Desactivar cambio de ranura",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Activar cambio de ranura",
+  "tooltip.alloy-forgery.invalid_tier": "Esta receta requiere un Controlador de Forja de nivel %d"
 }
-

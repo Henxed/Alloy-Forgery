@@ -252,4 +252,3 @@
   "text.config.alloy-forgery.option.strictRecipeChecks": "Strict Recipe Checks",
   "text.config.alloy-forgery.option.strictRecipeChecks.tooltip": "Used to adjust the strictness when validating recipe input values for Forge recipes"
 }
-

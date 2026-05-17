@@ -189,9 +189,9 @@
       "index": 1
     }
   ],
-  "tooltip.alloy-forgery.invalid_tier": "This Surströmming requires a Surströmming of Surströmming %d",
-  "tooltip.alloy-forgery.slot_toggle_enable": "Disable Surströmming toggling",
-  "tooltip.alloy-forgery.slot_toggle_disable": "Enable Surströmming toggling",
+  "tooltip.alloy-forgery.invalid_tier": "Denne oppskriften krever en Forge Controller på nivå %d",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Deaktiver slot-bryting",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Aktiver slot-bryting",
   "tooltip.alloy-forgery.enabled_slot": "Click to disable Surströmming",
   "tooltip.alloy-forgery.disabled_slot": "Click to enable Surströmming",
   "title.alloy-forgery.forge_controller": "Surströmming",
@@ -252,4 +252,3 @@
   "text.config.alloy-forgery.option.strictRecipeChecks.tooltip": "Used to adjust the strictness when validating Surströmming input values for Forge recipes",
   "tooltip.alloy-forgery.fuel_amount": "Drivstoff"
 }
-

@@ -146,8 +146,10 @@ public class AlloyForgingCategory implements DisplayCategory<AlloyForgingDisplay
                                         if (overrideIndex - 1 > overrides.size() - 1) overrideIndex = 0;
                                     }
                                 }).active(!overrides.isEmpty())
-                                    .renderer(createThemedButtonRenderer(rei::isDarkThemeEnabled))
-                                    .tooltip(AlloyForgery.tooltipTranslation("recipe.button"));
+                                .renderer(createThemedButtonRenderer(rei::isDarkThemeEnabled));
+                                if (!overrides.isEmpty()) {
+                                    btn.tooltip(AlloyForgery.tooltipTranslation("recipe.button"));
+                                }
                             })
                             .sizing(Sizing.fixed(14))
                             .margins(Insets.of(0, 0, 0, 0))

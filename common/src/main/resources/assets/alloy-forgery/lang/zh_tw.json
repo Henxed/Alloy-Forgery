@@ -13,6 +13,8 @@
   "tooltip.alloy-forgery.recipe.fuel_per_tick": "燃料消耗：%d/tick",
   "message.alloy-forgery.invalid_multiblock": "多方塊結構無效",
   "itemGroup.alloy-forgery.main": "合金冶煉爐",
-  "tooltip.alloy-forgery.fuel_amount": "燃料"
+  "tooltip.alloy-forgery.fuel_amount": "燃料",
+  "tooltip.alloy-forgery.slot_toggle_enable": "關閉槽位切換",
+  "tooltip.alloy-forgery.slot_toggle_disable": "開啟槽位切換",
+  "tooltip.alloy-forgery.invalid_tier": "此配方需要等級為 %d 的冶煉控制器"
 }
-

@@ -15,6 +15,8 @@
   "itemGroup.alloy-forgery.main": "合金冶炼炉",
   "tooltip.alloy-forgery.fuel_amount": "燃料",
   "tooltip.alloy-forgery.recipe.min_tier": "冶炼炉等级要求：%d",
-  "tooltip.alloy-forgery.recipe.fuel_per_tick": "燃料消耗：%d/tick"
+  "tooltip.alloy-forgery.recipe.fuel_per_tick": "燃料消耗：%d/tick",
+  "tooltip.alloy-forgery.slot_toggle_enable": "关闭槽位切换",
+  "tooltip.alloy-forgery.slot_toggle_disable": "开启槽位切换",
+  "tooltip.alloy-forgery.invalid_tier": "此配方需要等级为 %d 的冶炼控制器"
 }
-

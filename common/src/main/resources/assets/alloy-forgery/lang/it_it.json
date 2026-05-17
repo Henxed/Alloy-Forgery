@@ -15,6 +15,8 @@
   "message.alloy-forgery.invalid_multiblock": "Configurazione multiblocco non valida",
   "itemGroup.alloy-forgery.main": "Forgia di leghe",
   "emi.category.alloy-forgery.alloy_forge": "Forgia di leghe",
-  "tooltip.alloy-forgery.fuel_amount": "Carburante"
+  "tooltip.alloy-forgery.fuel_amount": "Carburante",
+  "tooltip.alloy-forgery.slot_toggle_enable": "Disattiva commutazione slot",
+  "tooltip.alloy-forgery.slot_toggle_disable": "Attiva commutazione slot",
+  "tooltip.alloy-forgery.invalid_tier": "Questa ricetta richiede un Controllo della forgia di grado %d"
 }
-
