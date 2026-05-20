@@ -1,4 +1,4 @@
-# Alloy Forgery (NeoForge 1.21.1 Fork)
+# Alloy Forgery (NeoForge 1.21.1 Fork) [![release](https://img.shields.io/github/v/release/Henxed/Alloy-Forgery?logo=github&style=for-the-badge)](https://github.com/LordDeatHunter/Alloy-Forgery/releases)
 
 Native NeoForge fork of Alloy Forgery **3.0.7** for **Minecraft 1.21.1**.
 
